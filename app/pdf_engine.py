@@ -90,9 +90,19 @@ def validate_page_spec(spec: str, total_pages: int) -> list[str]:
     return warns
 
 
+def needs_password(pdf_path: str) -> bool:
+    try:
+        with fitz.open(pdf_path) as doc:
+            return bool(doc.needs_pass)
+    except Exception:
+        return False
+
+
 def page_count_of(pdf_path: str) -> int:
     try:
         with fitz.open(pdf_path) as doc:
+            if doc.needs_pass:
+                return 0
             return doc.page_count
     except Exception:
         return 0
@@ -237,6 +247,8 @@ def process_one(pdf_path: str, out_path: str, *,
     Scale is clamped to 10..400 to avoid absurd output sizes.
     """
     scale = max(10, min(400, int(scale) if scale else 100))
+    if needs_password(pdf_path):
+        raise RuntimeError("الملف مقفل بكلمة مرور، فك القفل الأول ثم جرّب تاني.")
     with fitz.open(pdf_path) as src:
         total = src.page_count
         keep = parse_page_spec(pages_spec, total)
@@ -278,9 +290,11 @@ def process_one(pdf_path: str, out_path: str, *,
         save_kw = dict(garbage=4, deflate=True, deflate_images=True)
         if compress == "advanced":
             save_kw.update(clean=True)
-        out.save(out_path, **save_kw)
+        tmp_path = out_path + ".tmp.pdf"
+        out.save(tmp_path, **save_kw)
         n = out.page_count
         out.close()
+        os.replace(tmp_path, out_path)
         return {"pages": n, "source_pages": total}
 
 

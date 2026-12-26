@@ -1,23 +1,72 @@
 # -*- coding: utf-8 -*-
-"""Easy Go - Arabic GUI (PySide6, RTL)"""
+"""Easy Go - modern colorful Arabic GUI (PySide6, RTL)"""
 import json
 import os
 import sys
 
 from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout,
-    QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QMainWindow, QMessageBox, QPushButton, QSpinBox, QTableWidget,
-    QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget,
+    QFrame, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+    QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton,
+    QSpinBox, QTableWidget, QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget,
 )
 
 from app import printer as printer_mod
-from app.models import FileItem, GlobalSettings
+from app.models import FileItem, GlobalSettings, ProcessResult
 from app.service import run_job, report_text
 
 APP_NAME = "Easy Go"
 CONFIG_PATH = os.path.join(os.path.expanduser("~"), ".easygo_groups.json")
+
+# ---- modern palette (light, friendly, high contrast)
+STYLE = """
+QMainWindow { background: #EEF2F7; }
+QWidget { font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 13px; color: #1F2937; }
+QGroupBox {
+    font-weight: bold; font-size: 14px; color: #0B5FA5;
+    border: 2px solid #B9D6F2; border-radius: 12px; margin-top: 18px;
+    padding: 18px 12px 12px 12px; background: #FFFFFF;
+}
+QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top right; right: 18px; padding: 2px 10px; background: #EEF2F7; }
+QPushButton {
+    background: #E8F1FA; border: 1px solid #B9D6F2; border-radius: 9px;
+    padding: 8px 14px; font-weight: bold; color: #0B5FA5;
+}
+QPushButton:hover { background: #D6E9FA; }
+QPushButton:disabled { background: #E5E7EB; color: #9CA3AF; }
+QPushButton#primaryBtn {
+    background: #0B5FA5; color: white; border: 1px solid #0B5FA5; font-size: 15px;
+}
+QPushButton#primaryBtn:hover { background: #0A4E86; }
+QPushButton#successBtn {
+    background: #0E9F6E; color: white; border: 1px solid #0E9F6E; font-size: 15px;
+}
+QPushButton#successBtn:hover { background: #0B7F58; }
+QLineEdit, QComboBox, QSpinBox {
+    background: white; border: 1px solid #CBD5E1; border-radius: 8px; padding: 6px 8px;
+}
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus { border: 2px solid #0B5FA5; }
+QCheckBox { spacing: 8px; }
+QCheckBox::indicator { width: 18px; height: 18px; }
+QTableWidget {
+    background: white; gridline-color: #E2E8F0; border: 1px solid #CBD5E1;
+    border-radius: 10px; selection-background-color: #BFE3FF; selection-color: #1F2937;
+}
+QHeaderView::section {
+    background: #0B5FA5; color: white; font-weight: bold; border: none; padding: 7px;
+}
+QTextEdit {
+    background: #0F172A; color: #A5F3FC; border-radius: 10px; border: 1px solid #334155;
+    font-family: Consolas, monospace; font-size: 12px;
+}
+QProgressBar {
+    border: 1px solid #CBD5E1; border-radius: 8px; background: white; text-align: center;
+    min-height: 18px; font-weight: bold;
+}
+QProgressBar::chunk { background: #0E9F6E; border-radius: 7px; }
+"""
 
 
 def load_groups() -> dict:
@@ -42,6 +91,7 @@ class FileSettingsDialog(QDialog):
         self.item = item
         self.setWindowTitle(f"إعدادات الملف: {item.name}")
         self.setLayoutDirection(Qt.RightToLeft)
+        self.setStyleSheet(STYLE)
         layout = QFormLayout(self)
         self.pages_edit = QLineEdit(item.custom_pages if item.has_custom else "")
         self.pages_edit.setPlaceholderText("اتركه فارغاً = كل الصفحات. مثال: 1-15 أو 5")
@@ -52,7 +102,7 @@ class FileSettingsDialog(QDialog):
         layout.addRow("صفحات الطباعة:", self.pages_edit)
         layout.addRow("عدد النسخ لهذا الملف:", self.copies_spin)
         btns = QHBoxLayout()
-        ok = QPushButton("حفظ وخروج")
+        ok = QPushButton("حفظ وخروج"); ok.setObjectName("primaryBtn")
         ok.clicked.connect(self._save)
         cancel = QPushButton("إلغاء")
         cancel.clicked.connect(self.reject)
@@ -71,10 +121,10 @@ class GroupsDialog(QDialog):
         super().__init__(parent)
         self.printers = printers
         self.groups = load_groups()
-        self._worker = None
         self.setWindowTitle("مجموعات الطابعات")
         self.setLayoutDirection(Qt.RightToLeft)
-        self.resize(520, 420)
+        self.setStyleSheet(STYLE)
+        self.resize(540, 440)
         lay = QVBoxLayout(self)
 
         self.list = QListWidget()
@@ -96,9 +146,11 @@ class GroupsDialog(QDialog):
             cb = QCheckBox(p)
             self.checks[p] = cb
             lay.addWidget(cb)
+        if not printers:
+            lay.addWidget(QLabel("لا توجد طابعات مكتشفة على هذا الجهاز بعد. على ويندوز ستظهر كل طابعاتك هنا."))
 
         row2 = QHBoxLayout()
-        save = QPushButton("حفظ المجموعة المحددة")
+        save = QPushButton("حفظ المجموعة المحددة"); save.setObjectName("primaryBtn")
         save.clicked.connect(self._save_selected)
         delete = QPushButton("حذف المجموعة المحددة")
         delete.clicked.connect(self._delete_selected)
@@ -153,7 +205,6 @@ class GroupsDialog(QDialog):
             self._refresh()
 
 
-
 class RunWorker(QThread):
     """Runs the job off the UI thread so the window never freezes."""
     log = Signal(str)
@@ -168,8 +219,7 @@ class RunWorker(QThread):
         try:
             res = run_job(files, settings, printers, mode=mode, work_dir=work_dir,
                           dry_run=dry_run, log=self.log.emit)
-        except Exception as e:  # last-resort guard, never crash the UI
-            from app.models import ProcessResult
+        except Exception as e:
             res = ProcessResult()
             res.errors.append(f"خطأ غير متوقع: {e}")
         self.done.emit(res)
@@ -182,13 +232,31 @@ class MainWindow(QMainWindow):
         self.all_printers = printer_mod.list_printers()
         self.groups = load_groups()
         self._worker = None
+        self._step_total = 0
+        self._step_done = 0
         self.setWindowTitle(f"{APP_NAME} — الطباعة على أكثر من طابعة")
         self.setLayoutDirection(Qt.RightToLeft)
-        self.resize(980, 720)
+        self.setStyleSheet(STYLE)
+        self.resize(1020, 760)
 
         central = QWidget()
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
+        root.setSpacing(10)
+        root.setContentsMargins(14, 14, 14, 14)
+
+        # ---- header banner
+        header = QFrame()
+        header.setStyleSheet("QFrame{background:#0B5FA5;border-radius:14px;}")
+        hl = QHBoxLayout(header)
+        title = QLabel("Easy Go — الطباعة الجماعية الذكية")
+        title.setStyleSheet("color:white;font-size:20px;font-weight:bold;background:transparent;")
+        subtitle = QLabel("حمّل ملفات كتيرة مرة واحدة • وزّعها على كل طابعاتك في نفس اللحظة")
+        subtitle.setStyleSheet("color:#BFDBFE;font-size:13px;background:transparent;")
+        text_col = QVBoxLayout()
+        text_col.addWidget(title); text_col.addWidget(subtitle)
+        hl.addLayout(text_col)
+        root.addWidget(header)
 
         # ---- files
         files_box = QGroupBox("الملفات")
@@ -196,11 +264,16 @@ class MainWindow(QMainWindow):
         self.table = QTableWidget(0, 4)
         self.table.setHorizontalHeaderLabels(["اسم الملف", "الصفحات", "الصفحات المحددة", "النسخ"])
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.table.setSelectionBehavior(QTableWidget.SelectRows)
         self.table.horizontalHeader().setStretchLastSection(True)
-        self.table.setColumnWidth(0, 340)
+        self.table.setColumnWidth(0, 330)
+        self.table.setColumnWidth(1, 80)
+        self.table.setColumnWidth(2, 150)
+        self.table.setColumnWidth(3, 100)
+        self.table.verticalHeader().setVisible(False)
         fl.addWidget(self.table)
         btns = QHBoxLayout()
-        add_btn = QPushButton("تحميل ملفات...")
+        add_btn = QPushButton("تحميل ملفات..."); add_btn.setObjectName("primaryBtn")
         add_btn.clicked.connect(self._add_files)
         settings_btn = QPushButton("إعدادات الملف المحدد...")
         settings_btn.clicked.connect(self._edit_selected)
@@ -216,7 +289,7 @@ class MainWindow(QMainWindow):
         # ---- processing options
         proc_box = QGroupBox("خيارات دمج ومعالجة الملفات")
         pf = QFormLayout(proc_box)
-        self.chk_numbering = QCheckBox("ترقيم صفحات كل ملف")
+        self.chk_numbering = QCheckBox("ترقيم صفحات كل ملف (للفصل والتدبيس بسهولة)")
         self.chk_merge = QCheckBox("دمج وحفظ الملفات في ملف واحد")
         self.chk_save_converted = QCheckBox("حفظ الملفات المحولة إلى PDF")
         self.chk_save_processed = QCheckBox("حفظ الملفات بعد المعالجة")
@@ -224,7 +297,7 @@ class MainWindow(QMainWindow):
         self.delete_edit = QLineEdit()
         self.delete_edit.setPlaceholderText("مثال: 1,#  — الرمز # يعني آخر صفحة في كل ملف")
         self.compress_combo = QComboBox()
-        self.compress_combo.addItems(["بدون ضغط", "ضغط عادي", "ضغط متقدم"])
+        self.compress_combo.addItems(["بدون ضغط", "ضغط عادي", "ضغط متقدم (حتى 85%-)"])
         pf.addRow(self.chk_numbering)
         pf.addRow(self.chk_merge)
         pf.addRow(self.chk_save_converted)
@@ -264,7 +337,7 @@ class MainWindow(QMainWindow):
         # ---- printers / groups
         prn_box = QGroupBox("الطابعات والتوزيع")
         pf3 = QFormLayout(prn_box)
-        self.chk_multi = QCheckBox("الطباعة على أكثر من طابعة")
+        self.chk_multi = QCheckBox("الطباعة على أكثر من طابعة في نفس الوقت")
         self.chk_multi.toggled.connect(self._refresh_printer_choices)
         self.printer_combo = QComboBox()
         self.chk_dist_copies = QCheckBox("توزيع النسخ على الطبعات المختارة (بدل توزيع الملفات)")
@@ -275,22 +348,30 @@ class MainWindow(QMainWindow):
         pf3.addRow(groups_btn)
         pf3.addRow(self.chk_dist_copies)
         if not self.all_printers:
-            pf3.addRow(QLabel("تنبيه: لم يتم العثور على طابعات. على ويندوز ستظهر كل طابعاتك هنا تلقائياً."))
+            pf3.addRow(QLabel("تنبيه: لم يتم العثور على طابعات على هذا الجهاز. على ويندوز ستظهر كل طابعاتك هنا تلقائياً."))
         root.addWidget(prn_box)
         self._refresh_printer_choices()
 
-        # ---- actions
+        # ---- progress + actions
+        self.progress = QProgressBar()
+        self.progress.setRange(0, 100)
+        self.progress.setValue(0)
+        self.progress.setFormat("جاهز")
+        root.addWidget(self.progress)
+
         act = QHBoxLayout()
-        self.btn_preview = QPushButton("بدء معالجة الملفات (معاينة تجريبية)")
+        self.btn_preview = QPushButton("بدء معالجة الملفات (معاينة تجريبية آمنة)")
         self.btn_preview.clicked.connect(lambda: self._run(dry_run=True))
         self.btn_print = QPushButton("طباعة")
+        self.btn_print.setObjectName("successBtn")
         self.btn_print.clicked.connect(lambda: self._run(dry_run=False))
         act.addWidget(self.btn_preview); act.addWidget(self.btn_print)
         root.addLayout(act)
 
         self.log_edit = QTextEdit()
         self.log_edit.setReadOnly(True)
-        self.log_edit.setMaximumHeight(160)
+        self.log_edit.setMaximumHeight(150)
+        self.log_edit.setPlaceholderText("سجل التنفيذ سيظهر هنا...")
         root.addWidget(self.log_edit)
 
     # ---------------- files
@@ -298,7 +379,7 @@ class MainWindow(QMainWindow):
         paths, _ = QFileDialog.getOpenFileNames(
             self, "اختر الملفات",
             os.path.expanduser("~"),
-            "ملفات مدعومة (*.pdf *.docx *.doc *.pptx *.ppt *.jpg *.jpeg *.png *.bmp *.tif *.tiff);;الكل (*.*)",
+            "ملفات مدعومة (*.pdf *.docx *.doc *.pptx *.ppt *.xlsx *.xls *.jpg *.jpeg *.png *.bmp *.tif *.tiff *.gif *.webp);;الكل (*.*)",
         )
         for p in paths:
             self.files.append(FileItem(path=p, name=os.path.basename(p)))
@@ -311,6 +392,12 @@ class MainWindow(QMainWindow):
             self.table.setItem(i, 1, QTableWidgetItem(str(f.page_count or "—")))
             self.table.setItem(i, 2, QTableWidgetItem(f.custom_pages if f.has_custom else "الكل"))
             self.table.setItem(i, 3, QTableWidgetItem(str(f.custom_copies) if f.has_custom and f.custom_copies else "افتراضي"))
+            if f.has_custom:
+                for c in range(4):
+                    it = self.table.item(i, c)
+                    if it:
+                        it.setBackground(QColor("#FFF3CD"))
+                        it.setFont(QFont("Segoe UI", 10, QFont.Bold))
 
     def _selected_index(self):
         rows = self.table.selectionModel().selectedRows()
@@ -340,7 +427,7 @@ class MainWindow(QMainWindow):
         self.printer_combo.clear()
         if self.chk_multi.isChecked():
             for name, members in load_groups().items():
-                self.printer_combo.addItem(f"مجموعة: {name} ({len(members)})", ("group", name))
+                self.printer_combo.addItem(f"مجموعة: {name} ({len(members)} طابعة)", ("group", name))
             if self.printer_combo.count() == 0:
                 self.printer_combo.addItem("(لا توجد مجموعات — أنشئ مجموعة من زر مجموعات الطابعات)")
         else:
@@ -369,7 +456,7 @@ class MainWindow(QMainWindow):
         return GlobalSettings(
             copies=self.copies_spin.value(),
             duplex=self.chk_duplex.isChecked(),
-            flip="long" if self.flip_combo.currentIndex() == 0 else "short",
+            duplex_flip="long" if self.flip_combo.currentIndex() == 0 else "short",
             grayscale=self.chk_gray.isChecked(),
             paper=self.paper_combo.currentText(),
             scale=self.scale_spin.value(),
@@ -381,6 +468,14 @@ class MainWindow(QMainWindow):
             save_converted=self.chk_save_converted.isChecked(),
             save_processed=self.chk_save_processed.isChecked(),
         )
+
+    def _on_log(self, msg: str):
+        self.log_edit.append(msg)
+        self._step_done += 1
+        if self._step_total > 0:
+            pct = min(100, int(self._step_done * 100 / self._step_total))
+            self.progress.setValue(pct)
+            self.progress.setFormat(f"{msg[:60]} — {pct}%")
 
     def _run(self, dry_run: bool):
         if not self.files:
@@ -403,22 +498,28 @@ class MainWindow(QMainWindow):
                 return
         settings = self._collect_settings()
         mode = "copies" if self.chk_dist_copies.isChecked() else "files"
-        base_dir = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(sys.argv[0]))
-        # frozen EXE: write next to the EXE file, not inside the temp bundle
         if getattr(sys, "frozen", False):
             base_dir = os.path.dirname(os.path.abspath(sys.executable))
+        else:
+            base_dir = os.path.dirname(os.path.abspath(sys.argv[0]))
         work_dir = os.path.join(base_dir, "EasyGo_output")
         self.log_edit.clear()
+        self._step_total = max(1, len(self.files) * 2)
+        self._step_done = 0
+        self.progress.setValue(0)
+        self.progress.setFormat("جاري التنفيذ...")
         self.btn_print.setEnabled(False)
         self.btn_preview.setEnabled(False)
         self._worker = RunWorker(self.files, settings, printers, mode, work_dir, dry_run, self)
-        self._worker.log.connect(self.log_edit.append)
+        self._worker.log.connect(self._on_log)
         self._worker.done.connect(lambda res: self._on_done(res, printers, settings))
         self._worker.start()
 
     def _on_done(self, res, printers, settings):
         self.btn_print.setEnabled(True)
         self.btn_preview.setEnabled(True)
+        self.progress.setValue(100)
+        self.progress.setFormat("اكتمل التنفيذ ✓")
         self._refresh_table()
         text = report_text(res, printers, settings)
         self.log_edit.append("\n" + text)

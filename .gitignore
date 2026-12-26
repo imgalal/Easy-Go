@@ -5,3 +5,8 @@ build/
 dist/
 *.spec
 EasyGo_output/
+
+__pycache__/
+*.pyc
+gui_v*.png
+PROJECT_NOTES.md

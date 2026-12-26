@@ -93,7 +93,7 @@ def print_job(pdf_path: str, printer: str, copies: int = 1, *,
 
     sumatra = find_sumatra()
     if sumatra:
-        cmd = [sumatra, "-print-to", printer, "-silent"]
+        cmd = [sumatra, "-print-to", printer, "-silent", "-exit-when-done"]
         if settings:
             cmd += ["-print-settings", settings]
         cmd.append(os.path.abspath(pdf_path))
