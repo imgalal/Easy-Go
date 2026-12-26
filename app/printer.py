@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 """
 Easy Go - Windows printer layer.
-Order of sending a job:
-  1) SumatraPDF (if found)  -> best control (copies/duplex/paper)
-  2) Windows ShellExecute "printto" -> fallback, uses default app settings
-Dry-run mode never touches a real printer (used for safe first tests).
+Sending order:
+  1) Bundled SumatraPDF (inside/next to the EXE) -> best control (copies/duplex/paper)
+  2) Installed SumatraPDF if present
+  3) Windows ShellExecute "printto" fallback (uses default settings)
+Dry-run mode never touches a real printer.
+Printer count: unlimited (whatever Windows has installed/enumerated).
 """
 import os
 import shutil
@@ -12,6 +14,10 @@ import subprocess
 import sys
 
 IS_WINDOWS = sys.platform.startswith("win")
+
+
+def _bundle_dir() -> str:
+    return getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(sys.executable))
 
 
 def list_printers() -> list[str]:
@@ -33,18 +39,25 @@ def list_printers() -> list[str]:
 
 
 def find_sumatra() -> str | None:
+    # 1) bundled with the EXE (tools/SumatraPDF.exe or next to it)
+    for cand in (
+        os.path.join(_bundle_dir(), "SumatraPDF.exe"),
+        os.path.join(_bundle_dir(), "tools", "SumatraPDF.exe"),
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "SumatraPDF.exe"),
+    ):
+        if os.path.exists(cand):
+            return cand
+    # 2) installed / PATH
     exe = shutil.which("SumatraPDF")
     if exe:
         return exe
-    candidates = [
+    for cand in (
         r"C:\Program Files\SumatraPDF\SumatraPDF.exe",
         r"C:\Program Files (x86)\SumatraPDF\SumatraPDF.exe",
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "SumatraPDF.exe"),
-        os.path.join(os.path.dirname(os.path.abspath(sys.executable)), "SumatraPDF.exe"),
-    ]
-    for c in candidates:
-        if os.path.exists(c):
-            return c
+        os.path.join(os.path.expanduser("~"), r"AppData\Local\SumatraPDF\SumatraPDF.exe"),
+    ):
+        if os.path.exists(cand):
+            return cand
     return None
 
 
@@ -70,10 +83,6 @@ def print_job(pdf_path: str, printer: str, copies: int = 1, *,
               duplex: bool = False, flip: str = "long", paper: str = "A4",
               grayscale: bool = False, orientation: str = "portrait",
               scale: int = 100, dry_run: bool = False) -> str:
-    """
-    Send one PDF to one printer. Returns a status string (Arabic/technical).
-    dry_run=True -> only returns what WOULD be sent (safe test mode).
-    """
     settings = _sumatra_settings(copies, duplex, flip, paper, grayscale, orientation, scale)
 
     if dry_run:
@@ -87,13 +96,12 @@ def print_job(pdf_path: str, printer: str, copies: int = 1, *,
         cmd = [sumatra, "-print-to", printer, "-silent"]
         if settings:
             cmd += ["-print-settings", settings]
-        cmd.append(pdf_path)
+        cmd.append(os.path.abspath(pdf_path))
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
         if r.returncode == 0:
             return f"تم الإرسال إلى «{printer}»"
         raise RuntimeError(f"SumatraPDF فشل ({r.returncode}): {(r.stderr or r.stdout or '').strip()[:200]}")
 
-    # fallback: Windows default handler (printto) - copies/settings from defaults
     try:
         import win32api
         win32api.ShellExecute(0, "printto", os.path.abspath(pdf_path),

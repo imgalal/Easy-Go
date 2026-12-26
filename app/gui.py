@@ -4,7 +4,7 @@ import json
 import os
 import sys
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout,
     QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
@@ -71,6 +71,7 @@ class GroupsDialog(QDialog):
         super().__init__(parent)
         self.printers = printers
         self.groups = load_groups()
+        self._worker = None
         self.setWindowTitle("مجموعات الطابعات")
         self.setLayoutDirection(Qt.RightToLeft)
         self.resize(520, 420)
@@ -152,12 +153,35 @@ class GroupsDialog(QDialog):
             self._refresh()
 
 
+
+class RunWorker(QThread):
+    """Runs the job off the UI thread so the window never freezes."""
+    log = Signal(str)
+    done = Signal(object)
+
+    def __init__(self, files, settings, printers, mode, work_dir, dry_run, parent=None):
+        super().__init__(parent)
+        self._args = (files, settings, printers, mode, work_dir, dry_run)
+
+    def run(self):
+        files, settings, printers, mode, work_dir, dry_run = self._args
+        try:
+            res = run_job(files, settings, printers, mode=mode, work_dir=work_dir,
+                          dry_run=dry_run, log=self.log.emit)
+        except Exception as e:  # last-resort guard, never crash the UI
+            from app.models import ProcessResult
+            res = ProcessResult()
+            res.errors.append(f"خطأ غير متوقع: {e}")
+        self.done.emit(res)
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.files: list[FileItem] = []
         self.all_printers = printer_mod.list_printers()
         self.groups = load_groups()
+        self._worker = None
         self.setWindowTitle(f"{APP_NAME} — الطباعة على أكثر من طابعة")
         self.setLayoutDirection(Qt.RightToLeft)
         self.resize(980, 720)
@@ -366,13 +390,35 @@ class MainWindow(QMainWindow):
         if not printers:
             QMessageBox.warning(self, APP_NAME, "اختر طابعة أو مجموعة طابعات أولاً.")
             return
+        if self._worker is not None and self._worker.isRunning():
+            QMessageBox.warning(self, APP_NAME, "فيه شغل شغال دلوقتي، استنى يخلص الأول.")
+            return
+        if not dry_run:
+            ans = QMessageBox.question(
+                self, APP_NAME,
+                "دي طباعة حقيقية على الطابعات المختارة. متأكد؟\n"
+                "(لو عايز تجرب من غير طباعة استخدم زرار المعاينة التجريبية)",
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+            if ans != QMessageBox.Yes:
+                return
         settings = self._collect_settings()
         mode = "copies" if self.chk_dist_copies.isChecked() else "files"
-        work_dir = os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])), "EasyGo_output")
+        base_dir = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(sys.argv[0]))
+        # frozen EXE: write next to the EXE file, not inside the temp bundle
+        if getattr(sys, "frozen", False):
+            base_dir = os.path.dirname(os.path.abspath(sys.executable))
+        work_dir = os.path.join(base_dir, "EasyGo_output")
         self.log_edit.clear()
-        res = run_job(self.files, settings, printers, mode=mode,
-                      work_dir=work_dir, dry_run=dry_run,
-                      log=lambda m: self.log_edit.append(m))
+        self.btn_print.setEnabled(False)
+        self.btn_preview.setEnabled(False)
+        self._worker = RunWorker(self.files, settings, printers, mode, work_dir, dry_run, self)
+        self._worker.log.connect(self.log_edit.append)
+        self._worker.done.connect(lambda res: self._on_done(res, printers, settings))
+        self._worker.start()
+
+    def _on_done(self, res, printers, settings):
+        self.btn_print.setEnabled(True)
+        self.btn_preview.setEnabled(True)
         self._refresh_table()
         text = report_text(res, printers, settings)
         self.log_edit.append("\n" + text)
