@@ -73,45 +73,58 @@ QProgressBar::chunk { background: #0E9F6E; border-radius: 7px; }
 LANG_PATH = os.path.join(os.path.expanduser("~"), ".easygo_lang.json")
 CURRENT_LANG = "ar"
 TR = {
- "Easy Go — الطباعة الجماعية الذكية": "Easy Go — Smart Bulk Printing",
- "حمّل ملفات كتيرة مرة واحدة • وزّعها على كل طابعاتك في نفس اللحظة": "Load many files at once • Distribute them across all your printers instantly",
- "الملفات": "Files", "اسم الملف": "File name", "الصفحات": "Pages", "الصفحات المحددة": "Selected pages", "النسخ": "Copies",
- "تحميل ملفات...": "Load files...", "إعدادات الملف المحدد...": "Selected file settings...", "حذف الملف المحدد": "Delete selected file", "مسح الكل": "Clear all",
- "خيارات دمج ومعالجة الملفات": "Merge & processing options",
- "ترقيم صفحات كل ملف (للفصل والتدبيس بسهولة)": "Number pages of each file (easy sorting & stapling)",
- "دمج وحفظ الملفات في ملف واحد": "Merge all files into one file",
- "حفظ الملفات المحولة إلى PDF": "Save files converted to PDF",
- "حفظ الملفات بعد المعالجة": "Save files after processing",
+ "Easy Go — الطباعة الجماعية الذكية": "Easy Go — Batch Printing",
+ "حمّل ملفات كتيرة مرة واحدة • وزّعها على كل طابعاتك في نفس اللحظة": "Add multiple files • Print across all your printers simultaneously",
+ "الملفات": "Files", "اسم الملف": "File", "الصفحات": "Pages", "الصفحات المحددة": "Page range", "النسخ": "Copies",
+ "تحميل ملفات...": "Add Files…", "إعدادات الملف المحدد...": "File Settings…", "حذف الملف المحدد": "Remove Selected", "مسح الكل": "Clear All",
+ "خيارات دمج ومعالجة الملفات": "Merge and Preprocessing",
+ "ترقيم صفحات كل ملف (للفصل والتدبيس بسهولة)": "Add page numbers to each file (for easy collating and stapling)",
+ "دمج وحفظ الملفات في ملف واحد": "Merge all files into a single PDF",
+ "حفظ الملفات المحولة إلى PDF": "Save converted PDFs",
+ "حفظ الملفات بعد المعالجة": "Save processed files",
  "حذف صفحات من كل ملف": "Delete pages from each file",
- "مثال: 1,#  — الرمز # يعني آخر صفحة في كل ملف": "Example: 1,#  — # means the last page of each file",
- "الضغط:": "Compression:", "بدون ضغط": "No compression", "ضغط عادي": "Normal compression", "ضغط متقدم (حتى 85%-)": "Advanced compression (up to -85%)",
- "خيارات الطباعة": "Print options",
- "الطباعة مباشرة بعد المعالجة": "Print directly after processing",
- "الطباعة أبيض وأسود": "Black & white printing",
- "الطباعة على الوجهين (وش وظهر)": "Double-sided printing",
- "اتجاه قلب الصفحة:": "Flip edge:", "القلب على الاتجاه الطويل": "Flip on long edge", "القلب على الاتجاه القصير": "Flip on short edge",
- "حجم الورق:": "Paper size:", "اتجاه الصفحة:": "Page orientation:", "طولي": "Portrait", "عرضي": "Landscape",
- "مقياس الصفحة:": "Page scale:", "عدد النسخ الإجمالي:": "Total copies:",
- "الطابعات والتوزيع": "Printers & distribution",
- "الطباعة على أكثر من طابعة في نفس الوقت": "Print on more than one printer at the same time",
- "الطابعة / المجموعة:": "Printer / group:", "مجموعات الطابعات...": "Printer groups...",
- "توزيع النسخ على الطبعات المختارة (بدل توزيع الملفات)": "Distribute copies across selected printers (instead of files)",
- "تنبيه: لم يتم العثور على طابعات على هذا الجهاز. على ويندوز ستظهر كل طابعاتك هنا تلقائياً.": "Note: No printers found on this device. On Windows all your printers will appear here automatically.",
- "جاهز": "Ready", "بدء معالجة الملفات (معاينة تجريبية آمنة)": "Start processing (safe preview)", "طباعة": "Print",
- "سجل التنفيذ سيظهر هنا...": "Execution log will appear here...",
- "إعدادات الملف:": "File settings:", "صفحات الطباعة:": "Print pages:", "عدد النسخ لهذا الملف:": "Copies for this file:",
- "اتركه فارغاً = كل الصفحات. مثال: 1-15 أو 5": "Leave empty = all pages. Example: 1-15 or 5",
- "الافتراضي (من الإعدادات العامة)": "Default (from general settings)",
- "حفظ وخروج": "Save & exit", "إلغاء": "Cancel",
+ "مثال: 1,#  — الرمز # يعني آخر صفحة في كل ملف": "e.g. 1,#  —  # = last page of each file",
+ "الضغط:": "Compression:", "بدون ضغط": "None", "ضغط عادي": "Standard", "ضغط متقدم (حتى 85%-)": "Advanced (up to −85%)",
+ "خيارات الطباعة": "Print Settings",
+ "الطباعة مباشرة بعد المعالجة": "Print immediately after preprocessing",
+ "الطباعة أبيض وأسود": "Grayscale (black and white)",
+ "الطباعة على الوجهين (وش وظهر)": "Two-sided printing (duplex)",
+ "اتجاه قلب الصفحة:": "Duplex binding:", "القلب على الاتجاه الطويل": "Long-edge binding", "القلب على الاتجاه القصير": "Short-edge binding",
+ "حجم الورق:": "Paper size:", "اتجاه الصفحة:": "Orientation:", "طولي": "Portrait", "عرضي": "Landscape",
+ "مقياس الصفحة:": "Scaling:", "عدد النسخ الإجمالي:": "Copies:",
+ "الطابعات والتوزيع": "Printers and Job Distribution",
+ "الطباعة على أكثر من طابعة في نفس الوقت": "Distribute jobs across multiple printers simultaneously",
+ "الطابعة / المجموعة:": "Printer / Group:", "مجموعات الطابعات...": "Manage Printer Groups…",
+ "توزيع النسخ على الطبعات المختارة (بدل توزيع الملفات)": "Split copies across selected printers (instead of splitting files)",
+ "تنبيه: لم يتم العثور على طابعات على هذا الجهاز. على ويندوز ستظهر كل طابعاتك هنا تلقائياً.": "No printers detected on this system. On Windows, all installed printers will appear here automatically.",
+ "جاهز": "Ready", "بدء معالجة الملفات (معاينة تجريبية آمنة)": "Dry Run — Preview", "طباعة": "Print",
+ "سجل التنفيذ سيظهر هنا...": "Job log will appear here…",
+ "إعدادات الملف:": "File Settings:", "صفحات الطباعة:": "Pages to print:", "عدد النسخ لهذا الملف:": "Copies (this file):",
+ "اتركه فارغاً = كل الصفحات. مثال: 1-15 أو 5": "Leave empty for all pages. e.g. 1-15 or 5",
+ "الافتراضي (من الإعدادات العامة)": "Default (use global setting)",
+ "حفظ وخروج": "OK", "إلغاء": "Cancel",
  "مجموعات الطابعات": "Printer groups", "المجموعات المحفوظة:": "Saved groups:", "اسم المجموعة الجديدة": "New group name",
- "إضافة مجموعة": "Add group", "اختر الطابعات للمجموعة المحددة:": "Choose printers for the selected group:",
- "لا توجد طابعات مكتشفة على هذا الجهاز بعد. على ويندوز ستظهر كل طابعاتك هنا.": "No printers detected on this device yet. On Windows all your printers will appear here.",
- "حفظ المجموعة المحددة": "Save selected group", "حذف المجموعة المحددة": "Delete selected group", "إغلاق": "Close",
+ "إضافة مجموعة": "Add Group", "اختر الطابعات للمجموعة المحددة:": "Select printers for the chosen group:",
+ "لا توجد طابعات مكتشفة على هذا الجهاز بعد. على ويندوز ستظهر كل طابعاتك هنا.": "No printers detected yet. On Windows, all your printers will appear here.",
+ "حفظ المجموعة المحددة": "Save Group", "حذف المجموعة المحددة": "Delete Group", "إغلاق": "Close",
  "طابعة": "printer(s)", "مجموعة:": "Group:",
  "(لا توجد مجموعات — أنشئ مجموعة من زر مجموعات الطابعات)": "(No groups — create one from the Printer groups button)",
  "(لا توجد طابعات مكتشفة)": "(No printers found)",
- "الكل": "All", "افتراضي": "Default", "اكتمل التنفيذ ✓": "Done ✓", "جاري التنفيذ...": "Running...",
+ "الكل": "All pages", "افتراضي": "Default", "اكتمل التنفيذ ✓": "Done ✓", "جاري التنفيذ...": "Running...",
  "اللغة:": "Language:",
+ "اكتب اسم المجموعة أولاً.": "Enter a group name first.",
+ "اختر مجموعة من القائمة أولاً (أو أضف واحدة).": "Select a group from the list first (or add a new one).",
+ "تم حفظ المجموعة": "Group saved:",
+ "اختر ملفاً من القائمة أولاً.": "Select a file from the list first.",
+ "حمّل ملفاً واحداً على الأقل أولاً.": "Add at least one file first.",
+ "اختر طابعة أو مجموعة طابعات أولاً.": "Select a printer or a printer group first.",
+ "فيه شغل شغال دلوقتي، استنى يخلص الأول.": "A job is already running — please wait for it to finish.",
+ "دي طباعة حقيقية على الطابعات المختارة. متأكد؟\n(لو عايز تجرب من غير طباعة استخدم زرار المعاينة التجريبية)": "This will print for real on the selected printers. Continue?\n(Use Dry Run to preview without printing.)",
+ "اختر الملفات": "Select Files",
+ "ملفات مدعومة (*.pdf *.docx *.doc *.pptx *.ppt *.xlsx *.xls *.jpg *.jpeg *.png *.bmp *.tif *.tiff *.gif *.webp);;الكل (*.*)": "Supported files (*.pdf *.docx *.doc *.pptx *.ppt *.xlsx *.xls *.jpg *.jpeg *.png *.bmp *.tif *.tiff *.gif *.webp);;All files (*.*)",
+ "خطأ غير متوقع:": "Unexpected error:",
+ "Easy Go — الطباعة على أكثر من طابعة": "Easy Go — Multi-Printer Batch Printing",
+ "اللغة / Language:": "Language:",
 }
 EN_AR = {v: k for k, v in TR.items()}
 
@@ -142,8 +155,24 @@ def _conv(text, lang):
     if not text:
         return text
     if lang == "en":
+        # Qt renders a single and as a mnemonic (underline/hidden). Escape it
+        # only for widgets that interpret mnemonics; QGroupBox titles do NOT,
+        # so the doubling is applied per-widget in apply_language instead.
         return TR.get(text, text)
     return EN_AR.get(text, text)
+
+_ORIG_TEXT = {}
+
+def _orig(widget, getter):
+    """Return the widget's original Arabic text (cached on first sight)."""
+    key = id(widget)
+    if key not in _ORIG_TEXT:
+        _ORIG_TEXT[key] = getter()
+    return _ORIG_TEXT[key]
+
+def _esc(text):
+    """Escape and for mnemonic-aware widgets (buttons/labels/checkboxes)."""
+    return text.replace(" and ", " && ") if text else text
 
 def apply_language(root, lang):
     try:
@@ -152,19 +181,22 @@ def apply_language(root, lang):
         pass
     for w in root.findChildren(QWidget):
         if isinstance(w, QGroupBox):
-            w.setTitle(_conv(w.title(), lang))
+            w.setTitle(_conv(_orig(w, w.title), lang))
         elif isinstance(w, (QLabel, QCheckBox, QPushButton)):
-            w.setText(_conv(w.text(), lang))
+            w.setText(_esc(_conv(_orig(w, w.text), lang)))
         elif isinstance(w, QComboBox):
             for i in range(w.count()):
-                w.setItemText(i, _conv(w.itemText(i), lang))
+                k = (id(w), i)
+                if k not in _ORIG_TEXT:
+                    _ORIG_TEXT[k] = w.itemText(i)
+                w.setItemText(i, _conv(_ORIG_TEXT[k], lang))
         elif isinstance(w, QLineEdit):
-            w.setPlaceholderText(_conv(w.placeholderText(), lang))
+            w.setPlaceholderText(_conv(_orig(w, w.placeholderText), lang))
         elif isinstance(w, QTextEdit):
-            w.setPlaceholderText(_conv(w.placeholderText(), lang))
+            w.setPlaceholderText(_conv(_orig(w, w.placeholderText), lang))
         elif isinstance(w, QSpinBox):
             try:
-                w.setSpecialValueText(_conv(w.specialValueText(), lang))
+                w.setSpecialValueText(_conv(_orig(w, w.specialValueText), lang))
             except Exception:
                 pass
         elif isinstance(w, QTableWidget):
@@ -291,7 +323,7 @@ class GroupsDialog(QDialog):
     def _add(self):
         name = self.name_edit.text().strip()
         if not name:
-            QMessageBox.warning(self, APP_NAME, "اكتب اسم المجموعة أولاً.")
+            QMessageBox.warning(self, APP_NAME, t("اكتب اسم المجموعة أولاً."))
             return
         self.groups.setdefault(name, [])
         save_groups(self.groups)
@@ -301,12 +333,12 @@ class GroupsDialog(QDialog):
     def _save_selected(self):
         name = self._selected_name()
         if not name:
-            QMessageBox.warning(self, APP_NAME, "اختر مجموعة من القائمة أولاً (أو أضف واحدة).")
+            QMessageBox.warning(self, APP_NAME, t("اختر مجموعة من القائمة أولاً (أو أضف واحدة)."))
             return
         self.groups[name] = [p for p, cb in self.checks.items() if cb.isChecked()]
         save_groups(self.groups)
         self._refresh()
-        QMessageBox.information(self, APP_NAME, f"تم حفظ المجموعة «{name}».")
+        QMessageBox.information(self, APP_NAME, f"{t('تم حفظ المجموعة')} «{name}».")
 
     def _delete_selected(self):
         name = self._selected_name()
@@ -469,8 +501,6 @@ class MainWindow(QMainWindow):
         root.addWidget(prn_box)
         self._refresh_printer_choices()
         self.lang_combo.currentIndexChanged.connect(self._set_language)
-        if CURRENT_LANG == "en":
-            self.lang_combo.setCurrentIndex(1)  # triggers _set_language -> apply English + LTR
 
         # ---- progress + actions
         self.progress = QProgressBar()
@@ -494,23 +524,23 @@ class MainWindow(QMainWindow):
         self.log_edit.setPlaceholderText("سجل التنفيذ سيظهر هنا...")
         root.addWidget(self.log_edit)
 
+        # Apply the saved language only after the whole UI exists.
+        if CURRENT_LANG == "en":
+            self.lang_combo.setCurrentIndex(1)
+
     # ---------------- language
     def _set_language(self, idx):
         lang = "en" if idx == 1 else "ar"
         _save_lang(lang)
         apply_language(self, lang)
-        self.setWindowTitle(f"{APP_NAME} — {t('الطباعة على أكثر من طابعة')}" if False else (f"{APP_NAME} — الطباعة على أكثر من طابعة" if lang == "ar" else f"{APP_NAME} — Print on more than one printer"))
-        self._refresh_printer_choices()
-        self._refresh_table()
-        if self.progress.value() == 0:
-            self.progress.setFormat(t("جاهز"))
+        self.setWindowTitle(f"{APP_NAME} — {t('الطباعة على أكثر من طابعة')}" if False else (f"{APP_NAME} — الطباعة على أكثر من طابعة" if lang == "ar" else f"{APP_NAME} — Multi-Printer Batch Printing"))
 
     # ---------------- files
     def _add_files(self):
         paths, _ = QFileDialog.getOpenFileNames(
-            self, "اختر الملفات",
+            self, t("اختر الملفات"),
             os.path.expanduser("~"),
-            "ملفات مدعومة (*.pdf *.docx *.doc *.pptx *.ppt *.xlsx *.xls *.jpg *.jpeg *.png *.bmp *.tif *.tiff *.gif *.webp);;الكل (*.*)",
+            t("ملفات مدعومة (*.pdf *.docx *.doc *.pptx *.ppt *.xlsx *.xls *.jpg *.jpeg *.png *.bmp *.tif *.tiff *.gif *.webp);;الكل (*.*)"),
         )
         for p in paths:
             self.files.append(FileItem(path=p, name=os.path.basename(p)))
@@ -537,7 +567,7 @@ class MainWindow(QMainWindow):
     def _edit_selected(self):
         idx = self._selected_index()
         if idx < 0:
-            QMessageBox.warning(self, APP_NAME, "اختر ملفاً من القائمة أولاً.")
+            QMessageBox.warning(self, APP_NAME, t("اختر ملفاً من القائمة أولاً."))
             return
         dlg = FileSettingsDialog(self.files[idx], self)
         if dlg.exec():
@@ -611,14 +641,14 @@ class MainWindow(QMainWindow):
 
     def _run(self, dry_run: bool):
         if not self.files:
-            QMessageBox.warning(self, APP_NAME, "حمّل ملفاً واحداً على الأقل أولاً.")
+            QMessageBox.warning(self, APP_NAME, t("حمّل ملفاً واحداً على الأقل أولاً."))
             return
         printers = self._selected_printers()
         if not printers:
-            QMessageBox.warning(self, APP_NAME, "اختر طابعة أو مجموعة طابعات أولاً.")
+            QMessageBox.warning(self, APP_NAME, t("اختر طابعة أو مجموعة طابعات أولاً."))
             return
         if self._worker is not None and self._worker.isRunning():
-            QMessageBox.warning(self, APP_NAME, "فيه شغل شغال دلوقتي، استنى يخلص الأول.")
+            QMessageBox.warning(self, APP_NAME, t("فيه شغل شغال دلوقتي، استنى يخلص الأول."))
             return
         if not dry_run:
             ans = QMessageBox.question(

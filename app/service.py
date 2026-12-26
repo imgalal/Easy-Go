@@ -15,6 +15,9 @@ from app.models import GlobalSettings, ProcessResult
 
 MAX_WORKERS = 8
 
+def _L(settings, ar, en):
+    return en if getattr(settings, "language", "ar") == "en" else ar
+
 
 def _safe_name(name: str) -> str:
     return "".join(c if c.isalnum() or c in "._- " else "_" for c in name).strip() or "file"
@@ -43,7 +46,7 @@ def run_job(files, settings: GlobalSettings, printers: list[str],
             total = pdf_engine.page_count_of(pdf_path)
             f.page_count = total
             if total == 0:
-                res.errors.append(f"تعذر فتح الملف: {name}")
+                res.errors.append(_L(settings, f"تعذر فتح الملف: {name}", f"Could not open file: {name}"))
                 continue
 
             # validate custom page spec early with a clear Arabic warning
@@ -71,21 +74,27 @@ def run_job(files, settings: GlobalSettings, printers: list[str],
             })
             res.ok_files.append(f)
             res.total_original_pages += info["pages"]
-            log(f"تم تجهيز: {name} ({info['pages']} صفحة × {copies} نسخة)")
+            log(_L(settings, f"تم تجهيز: {name} ({info['pages']} صفحة × {copies} نسخة)", f"Prepared: {name} ({info['pages']} page(s) × {copies} cop(y/ies))"))
         except ValueError as e:
             if str(e) == "EMPTY":
-                res.warnings.append(
-                    f"تحذير: الملف «{name}» أصبح فارغاً بعد إعدادات الحذف/الصفحات — تم تخطيه. "
-                    f"راجع إعدادات حذف الصفحات أو نطاق الصفحات لهذا الملف."
-                )
-                log(f"تحذير: {name} فارغ — تم تخطيه")
+                if getattr(settings, "language", "ar") == "en":
+                    res.warnings.append(
+                        f"Warning: \u201c{name}\u201d is empty after applying page deletion/range settings — skipped. "
+                        f"Please review the delete-pages or page-range settings for this file."
+                    )
+                else:
+                    res.warnings.append(
+                        f"تحذير: الملف «{name}» أصبح فارغاً بعد إعدادات الحذف/الصفحات — تم تخطيه. "
+                        f"راجع إعدادات حذف الصفحات أو نطاق الصفحات لهذا الملف."
+                    )
+                log(_L(settings, f"تحذير: {name} فارغ — تم تخطيه", f"Warning: {name} is empty — skipped"))
             else:
-                res.errors.append(f"خطأ في الملف «{name}»: {e}")
+                res.errors.append(_L(settings, f"خطأ في الملف «{name}»: {e}", f"Error in file \u201c{name}\u201d: {e}"))
         except Exception as e:
-            res.errors.append(f"خطأ في الملف «{name}»: {e}")
+            res.errors.append(_L(settings, f"خطأ في الملف «{name}»: {e}", f"Error in file \u201c{name}\u201d: {e}"))
 
     if not processed:
-        res.errors.append("لا توجد ملفات صالحة للطباعة.")
+        res.errors.append(_L(settings, "لا توجد ملفات صالحة للطباعة.", "No printable files."))
         return res
 
     # 3) merge (optional)
@@ -93,7 +102,7 @@ def run_job(files, settings: GlobalSettings, printers: list[str],
         merged_path = os.path.join(processed_dir, "merged_all.pdf")
         pdf_engine.merge_pdfs([p["pdf_path"] for p in processed], merged_path)
         res.merged_path = merged_path
-        log(f"تم دمج كل الملفات في: {merged_path}")
+        log(_L(settings, f"تم دمج كل الملفات في: {merged_path}", f"All files merged into: {merged_path}"))
 
     # 4) distribution - unlimited printer count (Windows spooler queues them)
     if not printers:
@@ -112,7 +121,7 @@ def run_job(files, settings: GlobalSettings, printers: list[str],
                 duplex=settings.duplex, flip=settings.duplex_flip,
                 paper=settings.paper, grayscale=settings.grayscale,
                 orientation=settings.orientation, scale=settings.scale,
-                dry_run=True,
+                dry_run=True, language=getattr(settings, 'language', 'ar'),
             )
             log(msg)
     else:
@@ -122,7 +131,7 @@ def run_job(files, settings: GlobalSettings, printers: list[str],
                 duplex=settings.duplex, flip=settings.duplex_flip,
                 paper=settings.paper, grayscale=settings.grayscale,
                 orientation=settings.orientation, scale=settings.scale,
-                dry_run=False,
+                dry_run=False, language=getattr(settings, 'language', 'ar'),
             )
         with ThreadPoolExecutor(max_workers=max(1, min(MAX_WORKERS, len(jobs)))) as ex:
             futs = [(j, ex.submit(_send, j)) for j in jobs]
@@ -130,7 +139,7 @@ def run_job(files, settings: GlobalSettings, printers: list[str],
                 try:
                     log(f"«{j.source_name}» ← {fut.result()}")
                 except Exception as e:
-                    res.errors.append(f"فشل إرسال «{j.source_name}» إلى «{j.printer}»: {e}")
+                    res.errors.append(_L(settings, f"فشل إرسال «{j.source_name}» إلى «{j.printer}»: {e}", f"Failed to send \u201c{j.source_name}\u201d to \u201c{j.printer}\u201d: {e}"))
 
     return res
 
@@ -139,14 +148,14 @@ def report_text(res: ProcessResult, printers: list[str], settings: GlobalSetting
     used = len([p for p in printers if not p.startswith("(")]) or len(printers)
     if getattr(settings, "language", "ar") == "en":
         lines = [
-            "Printing finished successfully" if not res.errors else "Finished with notes",
+            "Job completed successfully" if not res.errors else "Job completed with warnings",
             "-" * 28,
             f"Printers used: {used}",
-            f"Files printed: {len(res.ok_files)}",
-            f"Total pages (after processing): {res.total_original_pages}",
-            f"Total printed pages (with copies): {res.total_printed_pages}",
-            f"Printing type: {'Double-sided' if settings.duplex else 'Single-sided'}",
-            f"Total sheets: {res.total_sheets}",
+            f"Files processed: {len(res.ok_files)}",
+            f"Pages after preprocessing: {res.total_original_pages}",
+            f"Total pages to print (incl. copies): {res.total_printed_pages}",
+            f"Print mode: {'Two-sided (duplex)' if settings.duplex else 'Single-sided'}",
+            f"Total sheets required: {res.total_sheets}",
         ]
         if res.merged_path:
             lines.append(f"Merged file: {res.merged_path}")

@@ -82,14 +82,17 @@ def _sumatra_settings(copies: int, duplex: bool, flip: str, paper: str,
 def print_job(pdf_path: str, printer: str, copies: int = 1, *,
               duplex: bool = False, flip: str = "long", paper: str = "A4",
               grayscale: bool = False, orientation: str = "portrait",
-              scale: int = 100, dry_run: bool = False) -> str:
+              scale: int = 100, dry_run: bool = False, language: str = "ar") -> str:
     settings = _sumatra_settings(copies, duplex, flip, paper, grayscale, orientation, scale)
 
+    en = language == "en"
     if dry_run:
+        if en:
+            return f"[Dry run] {os.path.basename(pdf_path)} → \u201c{printer}\u201d | copies={copies} | settings=({settings or 'defaults'})"
         return f"[تجريبي] سيتم إرسال {os.path.basename(pdf_path)} إلى «{printer}» نسخ={copies} إعدادات=({settings or 'افتراضية'})"
 
     if not IS_WINDOWS:
-        raise RuntimeError("الطباعة الفعلية متاحة على ويندوز فقط. استخدم الوضع التجريبي على هذا الجهاز.")
+        raise RuntimeError("Real printing is available on Windows only. Use Dry Run on this device." if en else "الطباعة الفعلية متاحة على ويندوز فقط. استخدم الوضع التجريبي على هذا الجهاز.")
 
     sumatra = find_sumatra()
     if sumatra:
@@ -99,13 +102,13 @@ def print_job(pdf_path: str, printer: str, copies: int = 1, *,
         cmd.append(os.path.abspath(pdf_path))
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
         if r.returncode == 0:
-            return f"تم الإرسال إلى «{printer}»"
-        raise RuntimeError(f"SumatraPDF فشل ({r.returncode}): {(r.stderr or r.stdout or '').strip()[:200]}")
+            return f"Sent to \u201c{printer}\u201d" if en else f"تم الإرسال إلى «{printer}»"
+        raise RuntimeError(f"SumatraPDF failed ({r.returncode}): {(r.stderr or r.stdout or '').strip()[:200]}" if en else f"SumatraPDF فشل ({r.returncode}): {(r.stderr or r.stdout or '').strip()[:200]}")
 
     try:
         import win32api
         win32api.ShellExecute(0, "printto", os.path.abspath(pdf_path),
                               f'"{printer}"', os.path.dirname(os.path.abspath(pdf_path)), 0)
-        return f"تم الإرسال إلى «{printer}» (بالطريقة الافتراضية لويندوز)"
+        return f"Sent to \u201c{printer}\u201d (via Windows default handler)" if en else f"تم الإرسال إلى «{printer}» (بالطريقة الافتراضية لويندوز)"
     except Exception as e:
-        raise RuntimeError(f"فشل الإرسال للطابعة «{printer}»: {e}")
+        raise RuntimeError(f"Failed to send to printer \u201c{printer}\u201d: {e}" if en else f"فشل الإرسال للطابعة «{printer}»: {e}")
