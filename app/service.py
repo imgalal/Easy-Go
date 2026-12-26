@@ -1,0 +1,143 @@
+# -*- coding: utf-8 -*-
+"""Easy Go - orchestration service: load -> process -> distribute -> print -> report"""
+import os
+from concurrent.futures import ThreadPoolExecutor
+
+from app import pdf_engine, printer as printer_mod
+from app.distributor import build_jobs
+from app.models import GlobalSettings, ProcessResult
+
+
+def run_job(files, settings: GlobalSettings, printers: list[str],
+            mode: str = "files", work_dir: str = "output",
+            dry_run: bool = False, log=None) -> ProcessResult:
+    """
+    files: list[FileItem]
+    log: callable(str) optional progress logger
+    """
+    log = log or (lambda m: None)
+    res = ProcessResult()
+    converted_dir = os.path.join(work_dir, "converted")
+    processed_dir = os.path.join(work_dir, "processed")
+    os.makedirs(work_dir, exist_ok=True)
+
+    processed = []  # dicts for distribution
+
+    for f in files:
+        name = f.name or os.path.basename(f.path)
+        try:
+            # 1) conversion
+            if settings.save_converted or os.path.splitext(f.path)[1].lower() != ".pdf":
+                pdf_path = pdf_engine.convert_to_pdf(f.path, converted_dir)
+            else:
+                pdf_path = f.path
+            f.pdf_path = pdf_path
+            total = pdf_engine.page_count_of(pdf_path)
+            f.page_count = total
+            if total == 0:
+                res.errors.append(f"تعذر فتح الملف: {name}")
+                continue
+
+            # 2) processing
+            safe = "".join(c if c.isalnum() or c in "._- " else "_" for c in os.path.splitext(name)[0])
+            out_path = os.path.join(processed_dir, safe + "_processed.pdf")
+            info = pdf_engine.process_one(
+                pdf_path, out_path,
+                pages_spec=f.effective_pages_spec,
+                delete_spec=settings.delete_pages_spec,
+                is_custom=f.has_custom,
+                scale=settings.scale,
+                numbering=settings.numbering,
+                compress=settings.compress,
+            )
+            copies = f.effective_copies(settings.copies)
+            processed.append({
+                "name": name, "pdf_path": out_path,
+                "copies": copies, "pages": info["pages"],
+                "source_pages": total,
+            })
+            res.ok_files.append(f)
+            res.total_original_pages += info["pages"]
+            log(f"تم تجهيز: {name} ({info['pages']} صفحة × {copies} نسخة)")
+        except ValueError as e:
+            if str(e) == "EMPTY":
+                res.warnings.append(
+                    f"تحذير: الملف «{name}» أصبح فارغاً بعد إعدادات الحذف/الصفحات — تم تخطيه. "
+                    f"راجع إعدادات حذف الصفحات أو نطاق الصفحات لهذا الملف."
+                )
+                log(f"تحذير: {name} فارغ — تم تخطيه")
+            else:
+                res.errors.append(f"خطأ في الملف «{name}»: {e}")
+        except Exception as e:
+            res.errors.append(f"خطأ في الملف «{name}»: {e}")
+
+    if not processed:
+        res.errors.append("لا توجد ملفات صالحة للطباعة.")
+        return res
+
+    # 3) merge (optional) - still print per-file unless merge chosen as the job
+    if settings.merge_all and len(processed) > 1:
+        merged_path = os.path.join(processed_dir, "merged_all.pdf")
+        pdf_engine.merge_pdfs([p["pdf_path"] for p in processed], merged_path)
+        res.merged_path = merged_path
+        log(f"تم دمج كل الملفات في: {merged_path}")
+
+    # 4) distribution
+    if not printers:
+        printers = ["(لم تُختر طابعة — وضع تجريبي)"]
+    jobs = build_jobs(processed, printers, mode)
+
+    # 5) totals
+    res.total_printed_pages = sum(j.page_count * j.copies for j in jobs)
+    res.total_sheets = pdf_engine.sheets_for(res.total_printed_pages, settings.duplex, nup=1)
+
+    # 6) sending (parallel per printer group; dry-run just logs)
+    if dry_run:
+        for j in jobs:
+            msg = printer_mod.print_job(
+                j.pdf_path, j.printer, j.copies,
+                duplex=settings.duplex, flip=settings.duplex_flip,
+                paper=settings.paper, grayscale=settings.grayscale,
+                orientation=settings.orientation, scale=settings.scale,
+                dry_run=True,
+            )
+            log(msg)
+    else:
+        def _send(j):
+            return printer_mod.print_job(
+                j.pdf_path, j.printer, j.copies,
+                duplex=settings.duplex, flip=settings.duplex_flip,
+                paper=settings.paper, grayscale=settings.grayscale,
+                orientation=settings.orientation, scale=settings.scale,
+                dry_run=False,
+            )
+        with ThreadPoolExecutor(max_workers=max(1, min(8, len(jobs)))) as ex:
+            for j, fut in zip(jobs, [ex.submit(_send, j) for j in jobs]):
+                try:
+                    log(f"«{j.source_name}» ← {fut.result()}")
+                except Exception as e:
+                    res.errors.append(f"فشل إرسال «{j.source_name}» إلى «{j.printer}»: {e}")
+
+    return res
+
+
+def report_text(res: ProcessResult, printers: list[str], settings: GlobalSettings) -> str:
+    lines = [
+        "تمت الطباعة بنجاح" if not res.errors else "انتهى التنفيذ مع ملاحظات",
+        "—" * 28,
+        f"عدد الطابعات المستخدمة: {len([p for p in printers if not p.startswith('(')]) or len(printers)}",
+        f"عدد الملفات المطبوعة: {len(res.ok_files)}",
+        f"إجمالي الصفحات (بعد التجهيز): {res.total_original_pages}",
+        f"إجمالي الصفحات المطبوعة (مع النسخ): {res.total_printed_pages}",
+        f"نوع الطباعة: {'على الوجهين (وش وظهر)' if settings.duplex else 'على وجه واحد'}",
+        f"إجمالي عدد الأوراق: {res.total_sheets}",
+    ]
+    if res.merged_path:
+        lines.append(f"الملف المدمج: {res.merged_path}")
+    if res.warnings:
+        lines.append("\nتحذيرات:")
+        lines += [f"• {w}" for w in res.warnings]
+    if res.errors:
+        lines.append("\nأخطاء:")
+        lines += [f"• {e}" for e in res.errors]
+    return "\n".join(lines)
