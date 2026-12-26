@@ -69,6 +69,113 @@ QProgressBar::chunk { background: #0E9F6E; border-radius: 7px; }
 """
 
 
+# ---- language (Arabic / English)
+LANG_PATH = os.path.join(os.path.expanduser("~"), ".easygo_lang.json")
+CURRENT_LANG = "ar"
+TR = {
+ "Easy Go — الطباعة الجماعية الذكية": "Easy Go — Smart Bulk Printing",
+ "حمّل ملفات كتيرة مرة واحدة • وزّعها على كل طابعاتك في نفس اللحظة": "Load many files at once • Distribute them across all your printers instantly",
+ "الملفات": "Files", "اسم الملف": "File name", "الصفحات": "Pages", "الصفحات المحددة": "Selected pages", "النسخ": "Copies",
+ "تحميل ملفات...": "Load files...", "إعدادات الملف المحدد...": "Selected file settings...", "حذف الملف المحدد": "Delete selected file", "مسح الكل": "Clear all",
+ "خيارات دمج ومعالجة الملفات": "Merge & processing options",
+ "ترقيم صفحات كل ملف (للفصل والتدبيس بسهولة)": "Number pages of each file (easy sorting & stapling)",
+ "دمج وحفظ الملفات في ملف واحد": "Merge all files into one file",
+ "حفظ الملفات المحولة إلى PDF": "Save files converted to PDF",
+ "حفظ الملفات بعد المعالجة": "Save files after processing",
+ "حذف صفحات من كل ملف": "Delete pages from each file",
+ "مثال: 1,#  — الرمز # يعني آخر صفحة في كل ملف": "Example: 1,#  — # means the last page of each file",
+ "الضغط:": "Compression:", "بدون ضغط": "No compression", "ضغط عادي": "Normal compression", "ضغط متقدم (حتى 85%-)": "Advanced compression (up to -85%)",
+ "خيارات الطباعة": "Print options",
+ "الطباعة مباشرة بعد المعالجة": "Print directly after processing",
+ "الطباعة أبيض وأسود": "Black & white printing",
+ "الطباعة على الوجهين (وش وظهر)": "Double-sided printing",
+ "اتجاه قلب الصفحة:": "Flip edge:", "القلب على الاتجاه الطويل": "Flip on long edge", "القلب على الاتجاه القصير": "Flip on short edge",
+ "حجم الورق:": "Paper size:", "اتجاه الصفحة:": "Page orientation:", "طولي": "Portrait", "عرضي": "Landscape",
+ "مقياس الصفحة:": "Page scale:", "عدد النسخ الإجمالي:": "Total copies:",
+ "الطابعات والتوزيع": "Printers & distribution",
+ "الطباعة على أكثر من طابعة في نفس الوقت": "Print on more than one printer at the same time",
+ "الطابعة / المجموعة:": "Printer / group:", "مجموعات الطابعات...": "Printer groups...",
+ "توزيع النسخ على الطبعات المختارة (بدل توزيع الملفات)": "Distribute copies across selected printers (instead of files)",
+ "تنبيه: لم يتم العثور على طابعات على هذا الجهاز. على ويندوز ستظهر كل طابعاتك هنا تلقائياً.": "Note: No printers found on this device. On Windows all your printers will appear here automatically.",
+ "جاهز": "Ready", "بدء معالجة الملفات (معاينة تجريبية آمنة)": "Start processing (safe preview)", "طباعة": "Print",
+ "سجل التنفيذ سيظهر هنا...": "Execution log will appear here...",
+ "إعدادات الملف:": "File settings:", "صفحات الطباعة:": "Print pages:", "عدد النسخ لهذا الملف:": "Copies for this file:",
+ "اتركه فارغاً = كل الصفحات. مثال: 1-15 أو 5": "Leave empty = all pages. Example: 1-15 or 5",
+ "الافتراضي (من الإعدادات العامة)": "Default (from general settings)",
+ "حفظ وخروج": "Save & exit", "إلغاء": "Cancel",
+ "مجموعات الطابعات": "Printer groups", "المجموعات المحفوظة:": "Saved groups:", "اسم المجموعة الجديدة": "New group name",
+ "إضافة مجموعة": "Add group", "اختر الطابعات للمجموعة المحددة:": "Choose printers for the selected group:",
+ "لا توجد طابعات مكتشفة على هذا الجهاز بعد. على ويندوز ستظهر كل طابعاتك هنا.": "No printers detected on this device yet. On Windows all your printers will appear here.",
+ "حفظ المجموعة المحددة": "Save selected group", "حذف المجموعة المحددة": "Delete selected group", "إغلاق": "Close",
+ "طابعة": "printer(s)", "مجموعة:": "Group:",
+ "(لا توجد مجموعات — أنشئ مجموعة من زر مجموعات الطابعات)": "(No groups — create one from the Printer groups button)",
+ "(لا توجد طابعات مكتشفة)": "(No printers found)",
+ "الكل": "All", "افتراضي": "Default", "اكتمل التنفيذ ✓": "Done ✓", "جاري التنفيذ...": "Running...",
+ "اللغة:": "Language:",
+}
+EN_AR = {v: k for k, v in TR.items()}
+
+def _load_lang():
+    global CURRENT_LANG
+    try:
+        with open(LANG_PATH, encoding="utf-8") as fh:
+            CURRENT_LANG = json.load(fh).get("lang", "ar")
+    except Exception:
+        CURRENT_LANG = "ar"
+    if CURRENT_LANG not in ("ar", "en"):
+        CURRENT_LANG = "ar"
+    return CURRENT_LANG
+
+def _save_lang(lang):
+    global CURRENT_LANG
+    CURRENT_LANG = lang
+    try:
+        with open(LANG_PATH, "w", encoding="utf-8") as fh:
+            json.dump({"lang": lang}, fh)
+    except Exception:
+        pass
+
+def t(ar):
+    return TR.get(ar, ar) if CURRENT_LANG == "en" else ar
+
+def _conv(text, lang):
+    if not text:
+        return text
+    if lang == "en":
+        return TR.get(text, text)
+    return EN_AR.get(text, text)
+
+def apply_language(root, lang):
+    try:
+        root.setLayoutDirection(Qt.RightToLeft if lang == "ar" else Qt.LeftToRight)
+    except Exception:
+        pass
+    for w in root.findChildren(QWidget):
+        if isinstance(w, QGroupBox):
+            w.setTitle(_conv(w.title(), lang))
+        elif isinstance(w, (QLabel, QCheckBox, QPushButton)):
+            w.setText(_conv(w.text(), lang))
+        elif isinstance(w, QComboBox):
+            for i in range(w.count()):
+                w.setItemText(i, _conv(w.itemText(i), lang))
+        elif isinstance(w, QLineEdit):
+            w.setPlaceholderText(_conv(w.placeholderText(), lang))
+        elif isinstance(w, QTextEdit):
+            w.setPlaceholderText(_conv(w.placeholderText(), lang))
+        elif isinstance(w, QSpinBox):
+            try:
+                w.setSpecialValueText(_conv(w.specialValueText(), lang))
+            except Exception:
+                pass
+        elif isinstance(w, QTableWidget):
+            for i in range(w.columnCount()):
+                it = w.horizontalHeaderItem(i)
+                if it:
+                    it.setText(_conv(it.text(), lang))
+
+_load_lang()
+
+
 def load_groups() -> dict:
     try:
         with open(CONFIG_PATH, encoding="utf-8") as fh:
@@ -89,7 +196,7 @@ class FileSettingsDialog(QDialog):
     def __init__(self, item: FileItem, parent=None):
         super().__init__(parent)
         self.item = item
-        self.setWindowTitle(f"إعدادات الملف: {item.name}")
+        self.setWindowTitle(f"{t('إعدادات الملف:')} {item.name}")
         self.setLayoutDirection(Qt.RightToLeft)
         self.setStyleSheet(STYLE)
         layout = QFormLayout(self)
@@ -108,6 +215,8 @@ class FileSettingsDialog(QDialog):
         cancel.clicked.connect(self.reject)
         btns.addWidget(ok); btns.addWidget(cancel)
         layout.addRow(btns)
+        if CURRENT_LANG == "en":
+            apply_language(self, "en")
 
     def _save(self):
         self.item.custom_pages = self.pages_edit.text().strip()
@@ -159,11 +268,13 @@ class GroupsDialog(QDialog):
         row2.addWidget(save); row2.addWidget(delete); row2.addWidget(close)
         lay.addLayout(row2)
         self.list.itemSelectionChanged.connect(self._on_select)
+        if CURRENT_LANG == "en":
+            apply_language(self, "en")
 
     def _refresh(self):
         self.list.clear()
         for name, members in self.groups.items():
-            QListWidgetItem(f"{name}  ({len(members)} طابعة)", self.list)
+            QListWidgetItem(f"{name}  ({len(members)} {t('طابعة')})", self.list)
 
     def _selected_name(self):
         item = self.list.currentItem()
@@ -256,6 +367,12 @@ class MainWindow(QMainWindow):
         text_col = QVBoxLayout()
         text_col.addWidget(title); text_col.addWidget(subtitle)
         hl.addLayout(text_col)
+        lang_lbl = QLabel("اللغة / Language:")
+        lang_lbl.setStyleSheet("color:white;font-weight:bold;background:transparent;")
+        self.lang_combo = QComboBox()
+        self.lang_combo.addItems(["العربية", "English"])
+        self.lang_combo.setFixedWidth(130)
+        hl.addWidget(lang_lbl); hl.addWidget(self.lang_combo)
         root.addWidget(header)
 
         # ---- files
@@ -351,12 +468,15 @@ class MainWindow(QMainWindow):
             pf3.addRow(QLabel("تنبيه: لم يتم العثور على طابعات على هذا الجهاز. على ويندوز ستظهر كل طابعاتك هنا تلقائياً."))
         root.addWidget(prn_box)
         self._refresh_printer_choices()
+        self.lang_combo.currentIndexChanged.connect(self._set_language)
+        if CURRENT_LANG == "en":
+            self.lang_combo.setCurrentIndex(1)  # triggers _set_language -> apply English + LTR
 
         # ---- progress + actions
         self.progress = QProgressBar()
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
-        self.progress.setFormat("جاهز")
+        self.progress.setFormat(t("جاهز"))
         root.addWidget(self.progress)
 
         act = QHBoxLayout()
@@ -374,6 +494,17 @@ class MainWindow(QMainWindow):
         self.log_edit.setPlaceholderText("سجل التنفيذ سيظهر هنا...")
         root.addWidget(self.log_edit)
 
+    # ---------------- language
+    def _set_language(self, idx):
+        lang = "en" if idx == 1 else "ar"
+        _save_lang(lang)
+        apply_language(self, lang)
+        self.setWindowTitle(f"{APP_NAME} — {t('الطباعة على أكثر من طابعة')}" if False else (f"{APP_NAME} — الطباعة على أكثر من طابعة" if lang == "ar" else f"{APP_NAME} — Print on more than one printer"))
+        self._refresh_printer_choices()
+        self._refresh_table()
+        if self.progress.value() == 0:
+            self.progress.setFormat(t("جاهز"))
+
     # ---------------- files
     def _add_files(self):
         paths, _ = QFileDialog.getOpenFileNames(
@@ -390,8 +521,8 @@ class MainWindow(QMainWindow):
         for i, f in enumerate(self.files):
             self.table.setItem(i, 0, QTableWidgetItem(f.name))
             self.table.setItem(i, 1, QTableWidgetItem(str(f.page_count or "—")))
-            self.table.setItem(i, 2, QTableWidgetItem(f.custom_pages if f.has_custom else "الكل"))
-            self.table.setItem(i, 3, QTableWidgetItem(str(f.custom_copies) if f.has_custom and f.custom_copies else "افتراضي"))
+            self.table.setItem(i, 2, QTableWidgetItem(f.custom_pages if f.has_custom else t("الكل")))
+            self.table.setItem(i, 3, QTableWidgetItem(str(f.custom_copies) if f.has_custom and f.custom_copies else t("افتراضي")))
             if f.has_custom:
                 for c in range(4):
                     it = self.table.item(i, c)
@@ -427,7 +558,7 @@ class MainWindow(QMainWindow):
         self.printer_combo.clear()
         if self.chk_multi.isChecked():
             for name, members in load_groups().items():
-                self.printer_combo.addItem(f"مجموعة: {name} ({len(members)} طابعة)", ("group", name))
+                self.printer_combo.addItem(f"{t('مجموعة:')} {name} ({len(members)} {t('طابعة')})", ("group", name))
             if self.printer_combo.count() == 0:
                 self.printer_combo.addItem("(لا توجد مجموعات — أنشئ مجموعة من زر مجموعات الطابعات)")
         else:
@@ -467,6 +598,7 @@ class MainWindow(QMainWindow):
             merge_all=self.chk_merge.isChecked(),
             save_converted=self.chk_save_converted.isChecked(),
             save_processed=self.chk_save_processed.isChecked(),
+            language=CURRENT_LANG,
         )
 
     def _on_log(self, msg: str):
@@ -507,7 +639,7 @@ class MainWindow(QMainWindow):
         self._step_total = max(1, len(self.files) * 2)
         self._step_done = 0
         self.progress.setValue(0)
-        self.progress.setFormat("جاري التنفيذ...")
+        self.progress.setFormat(t("جاري التنفيذ..."))
         self.btn_print.setEnabled(False)
         self.btn_preview.setEnabled(False)
         self._worker = RunWorker(self.files, settings, printers, mode, work_dir, dry_run, self)
@@ -519,7 +651,7 @@ class MainWindow(QMainWindow):
         self.btn_print.setEnabled(True)
         self.btn_preview.setEnabled(True)
         self.progress.setValue(100)
-        self.progress.setFormat("اكتمل التنفيذ ✓")
+        self.progress.setFormat(t("اكتمل التنفيذ ✓"))
         self._refresh_table()
         text = report_text(res, printers, settings)
         self.log_edit.append("\n" + text)

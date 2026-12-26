@@ -40,6 +40,7 @@ class GlobalSettings:
     merge_all: bool = False
     save_converted: bool = False
     save_processed: bool = False
+    language: str = "ar"   # ar | en (UI/report language)
 
 
 @dataclass

@@ -137,6 +137,26 @@ def run_job(files, settings: GlobalSettings, printers: list[str],
 
 def report_text(res: ProcessResult, printers: list[str], settings: GlobalSettings) -> str:
     used = len([p for p in printers if not p.startswith("(")]) or len(printers)
+    if getattr(settings, "language", "ar") == "en":
+        lines = [
+            "Printing finished successfully" if not res.errors else "Finished with notes",
+            "-" * 28,
+            f"Printers used: {used}",
+            f"Files printed: {len(res.ok_files)}",
+            f"Total pages (after processing): {res.total_original_pages}",
+            f"Total printed pages (with copies): {res.total_printed_pages}",
+            f"Printing type: {'Double-sided' if settings.duplex else 'Single-sided'}",
+            f"Total sheets: {res.total_sheets}",
+        ]
+        if res.merged_path:
+            lines.append(f"Merged file: {res.merged_path}")
+        if res.warnings:
+            lines.append("\nWarnings:")
+            lines += [f"• {w}" for w in res.warnings]
+        if res.errors:
+            lines.append("\nErrors:")
+            lines += [f"• {e}" for e in res.errors]
+        return "\n".join(lines)
     lines = [
         "تمت الطباعة بنجاح" if not res.errors else "انتهى التنفيذ مع ملاحظات",
         "—" * 28,
